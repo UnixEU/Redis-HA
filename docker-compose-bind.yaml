@@ -1,0 +1,34 @@
+services:
+  redis-node-1:
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${REDIS_DATA_ROOT}/node1:/data
+
+  redis-node-2:
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${REDIS_DATA_ROOT}/node2:/data
+
+  redis-node-3:
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${REDIS_DATA_ROOT}/node3:/data
+
+  redis-node-4:
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${REDIS_DATA_ROOT}/node4:/data
+
+  redis-node-5:
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${REDIS_DATA_ROOT}/node5:/data
+
+  redis-node-6:
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${REDIS_DATA_ROOT}/node6:/data
+
+  redis-insight:
+    volumes:
+      - ${REDIS_INSIGHT_DATA_ROOT}/data:/data

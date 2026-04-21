@@ -1,0 +1,196 @@
+services:
+  redis-node-1:
+    image: redis:${REDIS_DATABASE_IMAGE_TAG:-8.6.2}
+    container_name: redis-node-1
+    restart: unless-stopped
+    env_file:
+      - redis-cluster.env
+    networks:
+      - redis-cluster
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --port "$$REDIS_INTERNAL_PORT" \
+          --requirepass "$$REDIS_PASSWORD" \
+          --masterauth "$$REDIS_PASSWORD" \
+          --cluster-announce-hostname redis-node-1 \
+          --cluster-preferred-endpoint-type hostname \
+          --cluster-announce-port "$$REDIS_INTERNAL_PORT" \
+          --cluster-announce-bus-port "$$REDIS_INTERNAL_BUS_PORT"
+
+  redis-node-2:
+    image: redis:${REDIS_DATABASE_IMAGE_TAG:-8.6.2}
+    container_name: redis-node-2
+    restart: unless-stopped
+    env_file:
+      - redis-cluster.env
+    networks:
+      - redis-cluster
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --port "$$REDIS_INTERNAL_PORT" \
+          --requirepass "$$REDIS_PASSWORD" \
+          --masterauth "$$REDIS_PASSWORD" \
+          --cluster-announce-hostname redis-node-2 \
+          --cluster-preferred-endpoint-type hostname \
+          --cluster-announce-port "$$REDIS_INTERNAL_PORT" \
+          --cluster-announce-bus-port "$$REDIS_INTERNAL_BUS_PORT"
+
+  redis-node-3:
+    image: redis:${REDIS_DATABASE_IMAGE_TAG:-8.6.2}
+    container_name: redis-node-3
+    restart: unless-stopped
+    env_file:
+      - redis-cluster.env
+    networks:
+      - redis-cluster
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --port "$$REDIS_INTERNAL_PORT" \
+          --requirepass "$$REDIS_PASSWORD" \
+          --masterauth "$$REDIS_PASSWORD" \
+          --cluster-announce-hostname redis-node-3 \
+          --cluster-preferred-endpoint-type hostname \
+          --cluster-announce-port "$$REDIS_INTERNAL_PORT" \
+          --cluster-announce-bus-port "$$REDIS_INTERNAL_BUS_PORT"
+
+  redis-node-4:
+    image: redis:${REDIS_DATABASE_IMAGE_TAG:-8.6.2}
+    container_name: redis-node-4
+    restart: unless-stopped
+    env_file:
+      - redis-cluster.env
+    networks:
+      - redis-cluster
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --port "$$REDIS_INTERNAL_PORT" \
+          --requirepass "$$REDIS_PASSWORD" \
+          --masterauth "$$REDIS_PASSWORD" \
+          --cluster-announce-hostname redis-node-4 \
+          --cluster-preferred-endpoint-type hostname \
+          --cluster-announce-port "$$REDIS_INTERNAL_PORT" \
+          --cluster-announce-bus-port "$$REDIS_INTERNAL_BUS_PORT"
+
+  redis-node-5:
+    image: redis:${REDIS_DATABASE_IMAGE_TAG:-8.6.2}
+    container_name: redis-node-5
+    restart: unless-stopped
+    env_file:
+      - redis-cluster.env
+    networks:
+      - redis-cluster
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --port "$$REDIS_INTERNAL_PORT" \
+          --requirepass "$$REDIS_PASSWORD" \
+          --masterauth "$$REDIS_PASSWORD" \
+          --cluster-announce-hostname redis-node-5 \
+          --cluster-preferred-endpoint-type hostname \
+          --cluster-announce-port "$$REDIS_INTERNAL_PORT" \
+          --cluster-announce-bus-port "$$REDIS_INTERNAL_BUS_PORT"
+
+  redis-node-6:
+    image: redis:${REDIS_DATABASE_IMAGE_TAG:-8.6.2}
+    container_name: redis-node-6
+    restart: unless-stopped
+    env_file:
+      - redis-cluster.env
+    networks:
+      - redis-cluster
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server /usr/local/etc/redis/redis.conf \
+          --port "$$REDIS_INTERNAL_PORT" \
+          --requirepass "$$REDIS_PASSWORD" \
+          --masterauth "$$REDIS_PASSWORD" \
+          --cluster-announce-hostname redis-node-6 \
+          --cluster-preferred-endpoint-type hostname \
+          --cluster-announce-port "$$REDIS_INTERNAL_PORT" \
+          --cluster-announce-bus-port "$$REDIS_INTERNAL_BUS_PORT"
+
+  redis-cluster-init:
+    image: redis:${REDIS_DATABASE_IMAGE_TAG:-8.6.2}
+    container_name: redis-cluster-init
+    env_file:
+      - redis-cluster.env
+    depends_on:
+      - redis-node-1
+      - redis-node-2
+      - redis-node-3
+      - redis-node-4
+      - redis-node-5
+      - redis-node-6
+    networks:
+      - redis-cluster
+    restart: "no"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        sleep "$${REDIS_CLUSTER_INIT_DELAY:-15}"
+        if redis-cli -a "$$REDIS_PASSWORD" -h redis-node-1 -p "$$REDIS_INTERNAL_PORT" cluster info 2>/dev/null | grep -q 'cluster_state:ok'; then
+          echo "Redis Cluster already initialized."
+          exit 0
+        fi
+        echo "yes" | redis-cli -a "$$REDIS_PASSWORD" --cluster create \
+          "redis-node-1:$$REDIS_INTERNAL_PORT" \
+          "redis-node-2:$$REDIS_INTERNAL_PORT" \
+          "redis-node-3:$$REDIS_INTERNAL_PORT" \
+          "redis-node-4:$$REDIS_INTERNAL_PORT" \
+          "redis-node-5:$$REDIS_INTERNAL_PORT" \
+          "redis-node-6:$$REDIS_INTERNAL_PORT" \
+          --cluster-replicas 1
+
+  redis-insight:
+    image: redis/redisinsight:${REDIS_INSIGHT_IMAGE_TAG:-3.4.1}
+    container_name: redis-insight
+    hostname: redis-insight
+    env_file:
+      - redis-cluster.env
+    environment:
+      RI_SERVER_TLS_CERT: /certs/certificate.cer
+      RI_SERVER_TLS_KEY: /certs/certificate.key
+    restart: unless-stopped
+    depends_on:
+      - redis-node-1
+      - redis-node-2
+      - redis-node-3
+      - redis-node-4
+      - redis-node-5
+      - redis-node-6
+    networks:
+      - redis-cluster
+    ports:
+      - "${REDIS_INSIGHT_HOST_PORT:-5540}:5540"
+    volumes:
+      - ./certs:/certs:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget --no-check-certificate -q -O - https://127.0.0.1:5540/api/health/ >/dev/null 2>&1 || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+networks:
+  redis-cluster:
+    name: ${REDIS_CLUSTER_NETWORK_NAME:-redis-ha-network}
+    driver: bridge
